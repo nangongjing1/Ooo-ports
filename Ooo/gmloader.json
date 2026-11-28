@@ -7,7 +7,7 @@
     "disable_extensions" : true,
     "disable_joystick" : false,
     "disable_rumble" : false,
-    "disable_texhack" : false,
+    "disable_texhack" : true,
     "rumble_scale" : 1.0,
     "force_platform" : "os_windows"
 }

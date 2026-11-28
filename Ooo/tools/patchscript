@@ -96,13 +96,14 @@ EOF
 patch_game() {
     echo "Replacing GML scripts in data.win..."
 
-    # tools/gml 下的文件名就是 GML 代码条目的名字，逐个传 --code
+    # tools/gml 下的文件名就是 GML 代码条目的名字，逐个传 -c
+    # 用短选项 -c：部分 UndertaleModCli 构建会静默忽略长选项 --code，导致补丁根本没打上
     CODEARGS=()
     for file in "$GAMEDIR/tools/gml/"*.gml; do
         [ -f "$file" ] || continue
         entry=$(basename "$file" .gml)
         echo "  replacing $entry"
-        CODEARGS+=(--code "$entry=$file")
+        CODEARGS+=(-c "$entry=$file")
     done
 
     if [ ${#CODEARGS[@]} -eq 0 ]; then

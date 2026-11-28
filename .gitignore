@@ -1,0 +1,12 @@
+Ooo/gamedata/
+Ooo/assets/
+Ooo/tmp/
+Ooo/saves/
+Ooo/install_completed
+Ooo/patchlog.txt
+Ooo/patchlog_error.txt
+Ooo/log.txt
+log.txt
+patchlog.txt
+patchlog_error.txt
+*.zip
