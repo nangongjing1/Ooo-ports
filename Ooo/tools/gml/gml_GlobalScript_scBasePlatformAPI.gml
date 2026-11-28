@@ -1,5 +1,4 @@
-// 为 PortMaster / GMLoaderNext 打的补丁
-// Steamworks 扩展（v2.1.2）只包含 Windows 的 DLL，GMLoaderNext 用的 Android runner 加载不了它。这里删掉所有 steam_* 调用，但保留各平台类的原有结构，菜单逻辑和游戏其余部分不受影响。
+// 游戏中只包含 Steamworks Windows 版的 DLL，GMLoaderNext 用的 Android runner 加载不了它。这里删掉所有 steam_* 调用，但保留各平台类的原有结构，菜单逻辑和游戏其余部分不受影响。
 function BasePlatformAPI() constructor
 {
     Initialize = function()

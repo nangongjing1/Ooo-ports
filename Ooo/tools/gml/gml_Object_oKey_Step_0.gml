@@ -1,5 +1,18 @@
-// 距离玩家超过 600 像素时直接返回：collision_circle(480) 此时必然为 false，等价于 visible = false
-if (!instance_exists(oPlayer) || point_distance(x, y, oPlayer.x, oPlayer.y) > 600)
+// 玩家和玩家放下的炸弹都是「主角」，不能跳过。
+var _moverNear = false;
+if (instance_exists(oPlayer))
+{
+    _moverNear = point_distance(x, y, oPlayer.x, oPlayer.y) <= 600;
+}
+if (!_moverNear)
+{
+    var _bomb = instance_nearest(x, y, oBomb);
+    if (_bomb != noone)
+    {
+        _moverNear = point_distance(x, y, _bomb.x, _bomb.y) <= 600;
+    }
+}
+if (!_moverNear)
 {
     visible = false;
     exit;

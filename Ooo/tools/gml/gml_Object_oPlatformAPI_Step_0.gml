@@ -169,6 +169,13 @@ if (_cam >= 0)
                 _pyb = oPlayer.y + (2 * _vh);
             }
 
+            // 离玩家最近的钥匙永远保持活跃，远处的钥匙照常停用。
+            var _nearKey = noone;
+            if (_hasP)
+            {
+                _nearKey = instance_nearest(oPlayer.x, oPlayer.y, oKey);
+            }
+
             var _off = [];
             with (oCheckPoint)
             {
@@ -208,10 +215,10 @@ if (_cam >= 0)
                     array_push(_off, id);
                 }
             }
-            // oKey 的 Step 第一句就是「距玩家 > 600px 直接 visible=false; exit」，
+            // oKey 的 Step 第一句就是「距玩家 > 600px 直接 visible=false; exit」，但最近的那把不受停用影响
             with (oKey)
             {
-                if ((x < _dl || x > _dr || y < _dt || y > _db) && (!_hasP || x < _pxl || x > _pxr || y < _pyt || y > _pyb))
+                if (id != _nearKey && (x < _dl || x > _dr || y < _dt || y > _db) && (!_hasP || x < _pxl || x > _pxr || y < _pyt || y > _pyb))
                 {
                     array_push(_off, id);
                 }
@@ -268,6 +275,17 @@ if (_cam >= 0)
             for (var _i = 0; _i < array_length(_off); _i++)
             {
                 instance_deactivate_object(_off[_i]);
+            }
+
+            // 炸弹与玩家同等计算，炸弹本身没有 Step，位置、碰撞和连锁引爆都由 oPlayer 用 place_meeting / with (oBomb) 驱动。
+            instance_activate_object(oBomb);
+            with (oBomb)
+            {
+                instance_activate_region(x - (2 * _vw), y - (2 * _vh), 4 * _vw, 4 * _vh, true);
+                if (instance_exists(wall))
+                {
+                    instance_activate_object(wall);
+                }
             }
 
             // 常驻实例必须永远保持活跃。oBgmManager 之类会用 obj.member 的形式直接引用这些对象

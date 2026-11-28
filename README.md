@@ -8,11 +8,11 @@
 
 首次启动会用 UndertaleModTool 把 `gamedata/data.win` 转换成 `game.droid`，再和 `audiogroup*.dat`、`options.ini` 一起打包进 `Ooo.port`。打包时替换的 GML 脚本都在 `Ooo/tools/gml/`：
 
-- `gml_GlobalScript_scBasePlatformAPI`：去掉 Steamworks 调用（扩展只带 Windows 的 `Steamworks_x64.dll`，Android runner 加载不了），成就与 Steam 截图不可用。
+- `gml_GlobalScript_scBasePlatformAPI`：移除 Steamworks 调用，成就与 Steam 截图不可用。
 - `gml_Object_oPubsubManager_Create_0`：`Publish("PlayerCheckCollision", ...)` 每帧会派发给 300 多个精灵（检查点、传送门、钥匙门、钥匙……），即便它们都在画面外几千像素处。现在这条主题只派发给 `visible == true` 的精灵；其他主题（`ChangeLevel`、`Retry`、`PauseStart` 等）保持原样全量派发，否则画面外的对象永远无法重新变可见。
-- `gml_Object_oKey_Step_0`：距玩家超过 600 像素时直接返回（`collision_circle(480)` 此时必然为 false）。
-- `gml_Object_oCheckPoint_Step_0` / `oKeyDoor_Step_0` / `oBreakWall_Step_0`：开头 `if (!visible) exit;`，画面外的实例不跑 Step。这几类的 `visible` 只由换屏事件重算，单向置 false 会让它们永久消失（早期两轮 bug 的成因），所以这里只读不写。
-- `gml_Object_oPlatformAPI_Step_0`：按区域停用实例（墙体 / 灯 / 尖刺 / 钥匙 / 传送门部件等）、装饰对象 `visible` 重算、传送门 `visible` 兜底、管理类实例兜底激活，以及可选的帧计时探针。
+- `gml_Object_oKey_Step_0`：玩家和已放下的炸弹（二者都是 `oBaseMover`）都超过 600 像素时才直接返回（此时 `collision_circle` 必然为 false）。
+- `gml_Object_oCheckPoint_Step_0` / `oKeyDoor_Step_0` / `oBreakWall_Step_0`：开头 `if (!visible) exit;`，画面外的实例不跑 Step。这几类的 `visible` 只由换屏事件重算，单向置 false 会让它们永久消失。
+- `gml_Object_oPlatformAPI_Step_0`：按区域停用实例（墙体 / 灯 / 尖刺 / 钥匙 / 传送门部件等）、装饰对象 `visible` 重算、传送门 `visible` 兜底、管理类实例兜底激活，以及可选的帧计时探针。玩家放下的炸弹按「第二个主角」计算：炸弹实例本身、它的 `oBaseWall` 碰撞体，以及炸弹周围两屏内的实例都保持活跃；离玩家最近的那把钥匙也不参与停用。
 - `gml_Object_oScreen_Draw_77`：最终合成。输出按实际分辨率取整数倍缩放；画面完全填满输出区域时跳过被 100% 覆盖的平铺背景；镜不抖且冲击波静止时跳过两个直通 shader 通道。
 - `gml_Object_oSpike_Draw_0` / `oPoisonBubble_Draw_0` / `oSeacretBreakWall_Draw_0`：把描边用的 `draw_sprite_data({...})` 展开成等价的 `draw_sprite_ext`，去掉每帧数百次的 struct 分配与 hash 查找。
 - `gml_Object_oCamera_Step_2` / `oSwitchDoorManager_Step_1`：只加了计时标记（`perf_on` 未启用时是一条 `if`），用来把一帧切段归因。
