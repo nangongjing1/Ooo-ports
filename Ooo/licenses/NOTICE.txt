@@ -1,0 +1,17 @@
+本端口打包了以下第三方二进制文件：
+
+GMLoaderNext（gmloadernext.aarch64）
+  项目地址：https://github.com/JohnnyonFlame/gmloader-next
+  许可证：GNU General Public License v2.0（见 gmloadernext-LICENSE.md）
+
+Android 平台库（lib/arm64-v8a/libc++_shared.so、libcompiler_rt.so、libm.so）
+  来源：Android Open Source Project 的预编译系统镜像
+  许可证：Apache License 2.0（含 LLVM 例外）/ BSD 风格声明
+  这些文件是 GMLoaderNext 随附库的未修改副本。
+
+libyoyo.so（位于 Ooo.port 内）
+  来源：GameMaker Studio 2 的 Android 运行时库，取自 GameMaker wrapper APK。
+  按 GameMaker Runtime License 的条款作为端口的组成部分分发：
+  https://gamemaker.io/en/legal/gamemaker-runtime-licence-professional
+
+本仓库不包含任何游戏资源。用户需要自行在 Steam 拥有 Öoo 并提供其数据文件。

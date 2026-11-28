@@ -1,0 +1,43 @@
+{
+  "version": 4,
+  "name": "Ooo.zip",
+  "items": [
+    "Ooo.sh",
+    "Ooo"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Öoo",
+    "porter": [
+      "南宫镜"
+    ],
+    "desc": "一只会爆破的毛毛虫的大冒险。《Öoo》是一款充满魅力又神秘的探索解谜平台游戏，你需要发掘用炸弹解决问题的各种创意方式。",
+    "desc_md": null,
+    "inst": "在 Steam 购买 Öoo，把游戏安装目录里的全部文件复制到 ports/Ooo/gamedata/，然后启动。首次启动会自动把 data.win 转换成 game.droid、移除无法在设备上加载的 Steamworks 调用，并把游戏数据打包进 Ooo.port。",
+    "inst_md": "在 [Steam](https://store.steampowered.com/app/2721890/oo/) 购买 Öoo。\n\n把 Steam 安装目录里的全部文件复制到 `ports/Ooo/gamedata/`：\n\n```\nOoo.exe\ndata.win\naudiogroup1.dat\naudiogroup2.dat\noptions.ini\n```\n\n然后启动一次。首次运行会把 `data.win` 转换成 `game.droid`、移除 Steamworks 调用，并把游戏数据打包进 `Ooo.port`。\n\n游戏只有 Windows 版，是 GameMaker 的 VM 字节码构建，因此本移植使用 GMLoaderNext 运行。",
+    "genres": [
+      "platformer",
+      "puzzle"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [
+      "dotnet-8.0.12.squashfs",
+      "gmtoolkit.squashfs"
+    ],
+    "store": [
+      {
+        "name": "Steam",
+        "gameurl": "https://store.steampowered.com/app/2721890/oo/",
+        "developerurl": ""
+      }
+    ],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": ""
+  }
+}

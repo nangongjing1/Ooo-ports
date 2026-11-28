@@ -1,0 +1,181 @@
+#!/bin/bash
+# 首次启动的补丁脚本：
+#   1. 用 UndertaleModCli 把 gamedata/data.win 里所有需要改的 GML 脚本替换掉；
+#   2. 输出 game.droid；
+#   3. 把 game.droid、audiogroup*.dat、options.ini 一起塞进 Ooo.port（内已含 libyoyo.so）。
+GAMEDIR="$PWD"
+LOGFILE="$GAMEDIR/patchlog.txt"
+LOGERR="$GAMEDIR/patchlog_error.txt"
+START_TIME=$(date +%s)
+
+exec > >(tee -a "$LOGFILE") 2>&1
+echo "GAMEDIR: $GAMEDIR"
+
+TOOLKIT="$HOME/gmtoolkit"
+DOTNETDIR="$HOME/mono"
+
+# 失败处理：先卸载 squashfs 运行时，再把日志改名成 *_error.txt
+patch_failure() {
+    $ESUDO umount "$DOTNETDIR" 2>/dev/null
+    $ESUDO umount "$TOOLKIT" 2>/dev/null
+    mv -f "$LOGFILE" "$LOGERR" 2>/dev/null
+    echo "Patching failed."
+    exit 1
+}
+
+# 挂载 PortMaster 的 squashfs 运行时
+mount_runtime() {
+    local src="$1"
+    local dst="$2"
+    local name="$3"
+
+    if [ ! -f "$src" ]; then
+        echo "This port requires the $name runtime, please download it first."
+        sleep 2
+        patch_failure
+    fi
+
+    $ESUDO mkdir -p "$dst"
+    $ESUDO umount "$dst" 2>/dev/null
+    if ! $ESUDO mount "$src" "$dst"; then
+        echo "Failed to mount the $name runtime."
+        patch_failure
+    fi
+}
+
+mount_runtime "$controlfolder/libs/gmtoolkit.squashfs" "$TOOLKIT" "GMToolkit"
+mount_runtime "$controlfolder/libs/dotnet-8.0.12.squashfs" "$DOTNETDIR" "Dotnet"
+
+export PATH="$DOTNETDIR:$TOOLKIT/gmtools:$TOOLKIT/utmt-cli:$PATH"
+export LD_LIBRARY_PATH="/usr/lib:$TOOLKIT/libs:$LD_LIBRARY_PATH"
+export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+export DATADIR="$GAMEDIR/gamedata"
+export DATAFILE="Ooo.port"
+export TMPDIR="$GAMEDIR/tmp"
+
+$ESUDO chmod 666 /dev/uinput 2>/dev/null
+
+trap 'rm -rf "$TMPDIR"; echo "Temporary files cleaned up." >> "$LOGFILE"' 0
+
+if ! command -v zip >/dev/null 2>&1; then
+    echo "zip is missing!"
+    patch_failure
+fi
+
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "dotnet is missing!"
+    patch_failure
+fi
+
+prepare_files() {
+    if [ ! -f "$DATADIR/data.win" ]; then
+        echo "data.win not found in gamedata."
+        return 1
+    fi
+    if [ ! -f "$DATAFILE" ]; then
+        echo "$DATAFILE (contains libyoyo.so) is missing, please re-extract the port."
+        return 1
+    fi
+
+    # 不删除 gamedata 里的 exe/dll
+    if [ ! -f "$DATADIR/options.ini" ]; then
+        echo "options.ini not found in gamedata, regenerating the original one."
+        cat > "$DATADIR/options.ini" <<'EOF'
+[Windows]
+SleepMargin=10
+Usex64=True
+[Steamworks]
+debug=Auto
+EOF
+    fi
+
+    rm -rf "$TMPDIR"
+    mkdir -p "$TMPDIR" "$GAMEDIR/saves"
+}
+
+patch_game() {
+    echo "Replacing GML scripts in data.win..."
+
+    # tools/gml 下的文件名就是 GML 代码条目的名字，逐个传 --code
+    CODEARGS=()
+    for file in "$GAMEDIR/tools/gml/"*.gml; do
+        [ -f "$file" ] || continue
+        entry=$(basename "$file" .gml)
+        echo "  replacing $entry"
+        CODEARGS+=(--code "$entry=$file")
+    done
+
+    if [ ${#CODEARGS[@]} -eq 0 ]; then
+        echo "No scripts to replace in tools/gml."
+        return 1
+    fi
+
+    # 输出仍用 .win 后缀：UndertaleModCli 对 .droid 扩展名会走不同的写出分支，
+    # 这里统一先出 .win，再改名成 game.droid。
+    if ! dotnet "$TOOLKIT/utmt-cli/UndertaleModCli.dll" replace \
+        "$DATADIR/data.win" \
+        -o "$TMPDIR/data2.win" \
+        "${CODEARGS[@]}"; then
+        echo "Failed to replace GML code in data.win."
+        return 1
+    fi
+
+    if [ ! -s "$TMPDIR/data2.win" ]; then
+        echo "data2.win was not produced."
+        return 1
+    fi
+
+    mv -f "$TMPDIR/data2.win" "$TMPDIR/game.droid"
+}
+
+pack_game() {
+    mkdir -p "$GAMEDIR/assets"
+    mv -f "$TMPDIR/game.droid" "$GAMEDIR/assets/game.droid"
+
+    # audiogroup*.dat 复制而不是移动，保留 gamedata 里的原件以便重新打包
+    for f in "$DATADIR"/*.dat; do
+        [ -f "$f" ] || continue
+        cp -f "$f" "$GAMEDIR/assets/"
+    done
+
+    # runner 会在 assets/options.ini 里读窗口/睡眠参数
+    cp -f "$DATADIR/options.ini" "$GAMEDIR/assets/options.ini"
+
+    if [ ! -f "$GAMEDIR/assets/game.droid" ]; then
+        echo "game.droid is missing before packing."
+        return 1
+    fi
+
+    # 重复运行时不叠加旧的 assets 条目
+    zip -d "$DATAFILE" "assets/*" >/dev/null 2>&1
+
+    if ! zip -r -0 "$DATAFILE" ./assets/; then
+        echo "Failed to pack game data into $DATAFILE."
+        return 1
+    fi
+
+    rm -rf "$GAMEDIR/assets"
+}
+
+install_complete() {
+    touch "$GAMEDIR/install_completed"
+    echo "Installation completed."
+    echo "Finished at: $(date)"
+    echo "Packing took $(( $(date +%s) - START_TIME )) seconds."
+}
+
+process_game() {
+    echo "Preparing game files..."
+    prepare_files || patch_failure
+    echo "Patching data.win..."
+    patch_game || patch_failure
+    echo "Packing game data..."
+    pack_game || patch_failure
+    install_complete
+
+    $ESUDO umount "$DOTNETDIR" 2>/dev/null
+    $ESUDO umount "$TOOLKIT" 2>/dev/null
+    echo "Patching finished."
+}
+
+process_game

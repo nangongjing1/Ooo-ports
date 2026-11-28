@@ -1,0 +1,12 @@
+* text=auto
+
+# 脚本必须是 LF，否则在设备上无法执行
+*.sh text eol=lf
+Ooo/tools/patchscript text eol=lf
+*.gptk text eol=lf
+
+# 二进制文件
+*.png binary
+*.port binary
+*.aarch64 binary
+*.so binary

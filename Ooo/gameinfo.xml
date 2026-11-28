@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Ooo.sh</path>
+    <name>Öoo</name>
+    <desc>一只会爆破的毛毛虫的大冒险。Öoo是一款充满魅力又神秘的探索解谜平台游戏，你需要发掘用炸弹解决问题的各种创意方式。</desc>
+    <releasedate>20250807T000000</releasedate>
+    <developer>NamaTakahashi</developer>
+    <publisher>NamaTakahashi</publisher>
+    <genre>Platformer</genre>
+    <image>./Ooo/cover.jpg</image>
+  </game>
+</gameList>
